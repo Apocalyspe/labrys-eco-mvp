@@ -4,6 +4,8 @@ const config = require('../config');
 const UserModel = require('../models/user.model');
 const { successResponse, errorResponse, validationErrorResponse } = require('../utils/response');
 const logger = require('../utils/logger');
+const userService = require('../services/user/auth.service');
+const authValidator = require('../middleware/validators/authValidator.middleware')
 
 const LOGIN_MESSAGE = 'Login Quant Fund';
 
@@ -29,68 +31,32 @@ const verifyWalletAddress = async (publicAddress, signature, message = LOGIN_MES
 };
 
 exports.loginWithSignature = async (req, res, next) => {
-  try {
-    const { address, signature, referral_address } = req.body;
-    
-    if (!address || !signature) {
-      const { response, statusCode } = validationErrorResponse('Address and signature are required');
-      return res.status(statusCode).json(response);
-    }
+  const { address, signature, referral_address } = req.body;
 
-    // Check if address is blocked
-    if (config.blockedAddresses.includes(address.toLowerCase())) {
-      const { response, statusCode } = errorResponse('This address is blocked', 403);
-      return res.status(statusCode).json(response);
-    }
+  const isValidInput = await authValidator.isValidInput(req);
+  const isValidWalletAddress = await authValidator.isValidWalletAddress(address, signature);
+  const createUserSession = await userService.createUserSession(address);
 
-    const isValid = await verifyWalletAddress(address, signature);
-    if (!isValid) {
-      const { response, statusCode } = errorResponse('Wallet signature verification failed', 401);
-      return res.status(statusCode).json(response);
-    }
 
-    let users = await UserModel.getUsersDetailsAddress({ address });
-    
-    if (users.length === 0) {
-      let referralId = null;
-      if (referral_address) {
-        const refUsers = await UserModel.getUserDetailsByAddress(referral_address);
-        if (refUsers.length === 0) {
-          const { response, statusCode } = validationErrorResponse('Invalid referral code');
-          return res.status(statusCode).json(response);
-        }
-        referralId = refUsers[0].id;
-      }
-      
-      const referralCode = 'REF' + Math.random().toString(36).substr(2, 5).toUpperCase();
-      const saved = await UserModel.saveUserAddressDetails({ 
-        address, 
-        referral_id: referralId, 
-        referral_code: referralCode 
-      });
-      users = [{ id: saved.insertId, address, referral_code: referralCode, is_admin: 0 }];
-    }
-
-    const user = users[0];
-    const token = jwt.sign(
-      { id: user.id, address: user.address },
-      config.JWT_SECRET_KEY,
-      { expiresIn: config.SESSION_EXPIRES_IN }
-    );
-
-    const { response, statusCode } = successResponse({
-      id: user.id,
-      address: user.address,
-      referral_code: user.referral_code,
-      authToken: token,
-      is_admin: user.is_admin,
-    }, 'Login successful');
-
+  if (!isValidWalletAddress) {
+    const { response, statusCode } = errorResponse('Wallet signature verification failed', 401);
     return res.status(statusCode).json(response);
-  } catch (error) {
-    logger.error('Login error:', error);
-    next(error);
+  } else if(!isValidInput){
+    errorResponse('Invalid Parameters', 400);
+    return res.status(statusCode).json(response);
+  } else if(!createUserSession) {
+    const { response, statusCode } = validationErrorResponse('Invalid referral code');
+    return res.status(statusCode).json(response);
   }
+  
+  return successResponse({
+    id: user.id,
+    address: user.address,
+    referral_code: user.referral_code,
+    authToken: token,
+    is_admin: user.is_admin,
+  }, 'Login successful');
+  
 };
 
 exports.me = async (req, res, next) => {
@@ -106,11 +72,23 @@ exports.me = async (req, res, next) => {
 };
 
 exports.refresh = async (_req, res) => {
-  const { response, statusCode } = errorResponse('Not implemented', 501);
-  return res.status(statusCode).json(response);
+  // Token refreshal required.
+  const user = _req.user_id;
+  // Implementing service function for token increment
+  const tokenUpdate = await incrementTokenVersion(user);
+
+  if(!tokenUpdate) {
+    const { response, statusCode } = errorResponse('Not implemented', 501);
+    return res.status(statusCode).json(response);
+  }
+  
 };
 
 exports.logout = async (_req, res) => {
-  const { response, statusCode } = successResponse(null, 'Logout successful');
+  // Token invalidation required here by version update or Database delete from database
+  if(!invalidateAllTokens(_req.user_id)){
+    const { response, statusCode } = successResponse(null, 'Logout successful');
   return res.status(statusCode).json(response);
+  }
+  
 };
