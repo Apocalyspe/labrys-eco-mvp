@@ -1,5 +1,8 @@
 const UserModel = require('../models/user.model');
 
+// Incorrect error handling.
+// Unclear usage of below controller methods
+
 exports.request = async (req, res) => {
   try {
     const body = { ...req.body, user_id: req.user_id, withdrawal_address: req.address };

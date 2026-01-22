@@ -72,11 +72,23 @@ exports.me = async (req, res, next) => {
 };
 
 exports.refresh = async (_req, res) => {
-  const { response, statusCode } = errorResponse('Not implemented', 501);
-  return res.status(statusCode).json(response);
+  // Token refreshal required.
+  const user = _req.user_id;
+  // Implementing service function for token increment
+  const tokenUpdate = await incrementTokenVersion(user);
+
+  if(!tokenUpdate) {
+    const { response, statusCode } = errorResponse('Not implemented', 501);
+    return res.status(statusCode).json(response);
+  }
+  
 };
 
 exports.logout = async (_req, res) => {
-  const { response, statusCode } = successResponse(null, 'Logout successful');
+  // Token invalidation required here by version update or Database delete from database
+  if(!invalidateAllTokens(_req.user_id)){
+    const { response, statusCode } = successResponse(null, 'Logout successful');
   return res.status(statusCode).json(response);
+  }
+  
 };

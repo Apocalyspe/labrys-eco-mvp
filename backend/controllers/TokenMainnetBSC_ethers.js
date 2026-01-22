@@ -10,15 +10,17 @@ var abi =[{"inputs":[],"stateMutability":"nonpayable","type":"constructor"},{"an
 
 exports.mint = async (request, response) => {
   let fromAddress = request.body.from_address;
+  // ??? Not much expert in minting but private keys shouldn't be a part of API call. Major security breach.
   let privateKey = request.body.from_private_key;
   let hash = request.body.hash;
   let contractAddress = request.body.contract_address;
   let to_address = request.body.to_address;
   let tokenMetaData = request.body.tokenMetaData;
 
+  // No input validation anywhere of the retrieved parameters.
   try {
     const bbal = await provider.getBalance(fromAddress);
-
+  // Incorrect handling of getBalance. Can re-purpose in service layer  plus incorrect error to handle low balance. 
     if (bbal == "0") {
       response.status(400).json("You do not have insufficient balance");
     }
@@ -29,6 +31,7 @@ exports.mint = async (request, response) => {
 
     try{
       var newTokenID = await contract.awardItem(to_address, hash, tokenMetaData);
+      // Should not be logged
       console.log('newTokenID', newTokenID);
     } catch(funErr){
       return response.status(400).json({

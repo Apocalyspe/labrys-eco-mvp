@@ -1,5 +1,7 @@
 const { body, check } = require('express-validator');
 
+// Example of service layer introduction for isolating data acess and business logic
+
 async function createUserSession (address) {
   let users = await UserModel.getUsersDetailsAddress({ address });
   

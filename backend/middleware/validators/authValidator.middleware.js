@@ -1,6 +1,8 @@
 const { body, check } = require('express-validator');
 const { successResponse, errorResponse, validationErrorResponse } = require('../utils/response');
 
+// example of middleware validators 
+
 async function isValidInput(req) {
   const { address, signature, referral_address } = req.body;
     

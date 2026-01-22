@@ -19,14 +19,16 @@ const KEY_SIZE = 256;
 const ITERATIONS = 100;
 
 
-
+/* Incorrect status codes used everywhere in this controller
+*. Controller overworked. No service layer
+*/
 
 
 exports.userRegister = async (req, res) => {
 
     try {
         if (!req.body.address) {
-            return res.status(200).send({
+            return res.status(200).send({ 
                 success: false,
                 msg: "Wallet address required!!"
             });
@@ -49,7 +51,9 @@ exports.userRegister = async (req, res) => {
         let getUsersaddress = await UserModel.getUsersDetailsAddress(req.body);
 
         let saveUserDetails;
-        if (getUsersaddress.length > 0) {
+        // Example of non verification of entity results. No validation could result in unchecked exceptions. 
+        // Handling everything via try-catch not ideal. Should have custom errors to be thrown.
+        if (getUsersaddress.length > 0) {  
             const jwtToken = jwt.sign({
                 id: getUsersaddress[0].id,
                 address: getUsersaddress[0].address

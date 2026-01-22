@@ -1,5 +1,7 @@
 const logger = require('../utils/logger');
 
+// Should be extensively used for custom error management but is not.
+
 function errorMiddleware(error, req, res, next) {
   const { status = 500, message, data } = error;
 
