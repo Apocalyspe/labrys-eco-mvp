@@ -28,8 +28,14 @@ async function createUserSession (address) {
     config.JWT_SECRET_KEY,
     { expiresIn: config.SESSION_EXPIRES_IN }
   );
+ 
+  const {response, statusCode} = successResponse({
+    id: user.id,
+    address: user.address,
+    referral_code: user.referral_code,
+    authToken: token,
+    is_admin: user.is_admin,
+  }, 'Login successful');
 
-  response = "success";
-  statusCode = 200;
-  return {response, statusCode};
+  return true;
 }

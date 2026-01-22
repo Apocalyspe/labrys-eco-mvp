@@ -4,6 +4,7 @@ const { successResponse, errorResponse, validationErrorResponse } = require('../
 async function isValidInput(req) {
   const { address, signature, referral_address } = req.body;
     
+    // Should be moved to entity/model based validation
     if (!address || !signature) {
       const { response, statusCode } = validationErrorResponse('Address and signature are required');
       return res.status(statusCode).json(response);
